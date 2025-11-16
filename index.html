@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D-S-T Race Calculator</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter font from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Set the default font for the page */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Custom "pinky glow" style */
+        .glowing-border {
+            box-shadow: 0 0 15px rgba(255, 105, 180, 0.8), 0 0 30px rgba(255, 105, 180, 0.6);
+            border: 2px solid rgba(255, 105, 180, 0.5);
+        }
+
+        /* Keyframes for the button pulse and zoom animation */
+        @keyframes pulse-zoom {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 10px rgba(236, 72, 153, 0.7);
+            }
+            50% {
+                transform: scale(1.05);
+                box-shadow: 0 0 25px rgba(236, 72, 153, 1);
+            }
+        }
+
+        /* Animation class to apply the keyframes */
+        .animate-pulse-zoom {
+            animation: pulse-zoom 2.5s infinite;
+        }
+
+        /* Styling for the race track */
+        .track {
+            background: #2d3748; /* Dark asphalt color */
+            border-radius: 1rem;
+            position: relative;
+            height: 200px;
+            overflow: hidden;
+            border: 4px solid #4a5568;
+        }
+
+        /* Dotted lane marker */
+        .lane {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 4px;
+            background-image: linear-gradient(to right, white 50%, transparent 50%);
+            background-size: 30px 4px;
+        }
+
+        /* Checkered finish line */
+        .finish-line {
+            position: absolute;
+            right: 30px;
+            top: 0;
+            bottom: 0;
+            width: 15px;
+            background-image: repeating-linear-gradient(
+                0deg,
+                #fff,
+                #fff 10px,
+                #000 10px,
+                #000 20px
+            );
+        }
+
+        /* Base car style */
+        .car {
+            position: absolute;
+            left: 20px;
+            font-size: 3rem; /* 48px */
+            /* UPDATED: We now transition the 'left' property */
+            transition: left 1s linear; 
+            /* NEW: Flip the car emoji to face right */
+            transform: scaleX(-1);
+        }
+
+        /* Style for invalid input fields */
+        .is-invalid {
+            border-color: #ef4444; /* Red border */
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.5); /* Red glow */
+        }
+        
+        /* Style for formula selector buttons */
+        .formula-btn {
+            transition: all 0.3s ease;
+        }
+        .formula-btn.active {
+            background-color: #ec4899; /* Pink-600 */
+            color: white;
+            box-shadow: 0 0 15px rgba(236, 72, 153, 0.7);
+        }
+        .formula-btn.inactive {
+            background-color: #fce7f3; /* Pink-100 */
+            color: #be185d; /* Pink-700 */
+        }
+    </style>
+</head>
+<body class="bg-pink-50 min-h-screen p-4 md:p-8 flex items-center justify-center">
+
+    <!-- Main Application Container -->
+    <div class="glowing-border w-full max-w-4xl bg-white p-6 md:p-10 rounded-2xl shadow-2xl">
+        
+        <!-- Header -->
+        <h1 class="text-3xl md:text-4xl font-bold text-center text-pink-600 mb-4">
+            Distance, Speed & Time Calculator
+        </h1>
+
+        <!-- Formula Selector -->
+        <p class="text-center text-gray-600 mb-4 font-medium">Select what you want to calculate:</p>
+        <div class="grid grid-cols-3 gap-2 md:gap-4 mb-8">
+            <button id="calcTimeBtn" class="formula-btn active font-bold py-3 px-2 rounded-lg text-sm md:text-base">
+                Time = D / S
+            </button>
+            <button id="calcDistBtn" class="formula-btn inactive font-bold py-3 px-2 rounded-lg text-sm md:text-base">
+                Distance = S x T
+            </button>
+            <button id="calcSpeedBtn" class="formula-btn inactive font-bold py-3 px-2 rounded-lg text-sm md:text-base">
+                Speed = D / T
+            </button>
+        </div>
+
+        <!-- Race Track Visual -->
+        <div id="track" class="track w-full mb-8">
+            <div class="lane"></div>
+            <div class="finish-line"></div>
+            <!-- Car 1 -->
+            <span id="car1" class="car" style="top: 30px;">🚗</span>
+            <!-- Car 2 -->
+            <span id="car2" class="car" style="top: 110px;">🏎️</span>
+        </div>
+
+        <!-- Input Controls -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <!-- Dynamic Input 1 -->
+            <div>
+                <label id="label1" for="input1" class="block text-sm font-medium text-gray-700 mb-2">Race Distance (m)</label>
+                <input type="number" id="input1" value="1000" class="w-full p-3 border-2 border-pink-200 rounded-lg shadow-sm focus:ring-2 focus:ring-pink-500 focus:border-transparent outline-none transition-all">
+            </div>
+            <!-- Dynamic Input 2 -->
+            <div>
+                <label id="label2" for="input2" class="block text-sm font-medium text-gray-700 mb-2">Car 1 Speed (m/s)</label>
+                <input type="number" id="input2" value="50" class="w-full p-3 border-2 border-pink-200 rounded-lg shadow-sm focus:ring-2 focus:ring-pink-500 focus:border-transparent outline-none transition-all">
+            </div>
+            <!-- Dynamic Input 3 -->
+            <div>
+                <label id="label3" for="input3" class="block text-sm font-medium text-gray-700 mb-2">Car 2 Speed (m/s)</label>
+                <input type="number" id="input3" value="45" class="w-full p-3 border-2 border-pink-200 rounded-lg shadow-sm focus:ring-2 focus:ring-pink-500 focus:border-transparent outline-none transition-all">
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col md:flex-row gap-4 justify-center mb-8">
+            <button id="startButton" class="animate-pulse-zoom w-full md:w-auto bg-pink-600 text-white font-bold py-3 px-10 rounded-full shadow-lg transition-all duration-300 ease-in-out hover:bg-pink-700 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-opacity-50">
+                Start Simulation
+            </button>
+            <button id="resetButton" class="w-full md:w-auto bg-gray-300 text-gray-800 font-bold py-3 px-10 rounded-full shadow-lg transition-all duration-300 ease-in-out hover:bg-gray-400 hover:shadow-xl hover:scale-105 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-opacity-50">
+                Reset
+            </button>
+        </div>
+
+        <!-- Results Display -->
+        <div id="results" class="hidden bg-pink-50 p-6 rounded-lg border-2 border-pink-200">
+            <h3 id="resultsTitle" class="text-2xl font-bold text-pink-700 text-center mb-4">Race Results</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                <div>
+                    <p id="resultLabel1" class="text-sm text-gray-600">Car 1 🚗 Time</p>
+                    <p id="resultValue1" class="text-2xl font-bold text-gray-900"></p>
+                </div>
+                <div>
+                    <p class="text-lg text-pink-600 font-bold">Winner</p>
+                    <p id="winner" class="text-3xl font-extrabold"></p>
+                </div>
+                <div>
+                    <p id="resultLabel2" class="text-sm text-gray-600">Car 2 🏎️ Time</p>
+                    <p id="resultValue2" class="text-2xl font-bold text-gray-900"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const car1 = document.getElementById('car1');
+        const car2 = document.getElementById('car2');
+        const track = document.getElementById('track');
+        
+        const input1 = document.getElementById('input1');
+        const input2 = document.getElementById('input2');
+        const input3 = document.getElementById('input3');
+        const label1 = document.getElementById('label1');
+        const label2 = document.getElementById('label2');
+        const label3 = document.getElementById('label3');
+        const allInputs = [input1, input2, input3];
+        
+        const startButton = document.getElementById('startButton');
+        const resetButton = document.getElementById('resetButton');
+        
+        const calcTimeBtn = document.getElementById('calcTimeBtn');
+        const calcDistBtn = document.getElementById('calcDistBtn');
+        const calcSpeedBtn = document.getElementById('calcSpeedBtn');
+        
+        const resultsDiv = document.getElementById('results');
+        const resultsTitle = document.getElementById('resultsTitle');
+        const resultLabel1 = document.getElementById('resultLabel1');
+        const resultValue1 = document.getElementById('resultValue1');
+        const resultLabel2 = document.getElementById('resultLabel2');
+        const resultValue2 = document.getElementById('resultValue2');
+        const winnerSpan = document.getElementById('winner');
+
+        // --- State ---
+        let currentMode = 'time'; // 'time', 'distance', 'speed'
+        let animationTimeout; 
+        const carStartLeft = 20; // Starting position in pixels
+
+        // --- Functions ---
+
+        // Function to set the calculation mode
+        function setMode(mode) {
+            currentMode = mode;
+            resetRace(false); // Reset animation but not inputs
+
+            // Update button styles
+            const buttons = [calcTimeBtn, calcDistBtn, calcSpeedBtn];
+            buttons.forEach(btn => {
+                btn.classList.remove('active', 'inactive');
+                if (btn.id === `calc${mode.charAt(0).toUpperCase() + mode.slice(1)}Btn`) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.add('inactive');
+                }
+            });
+
+            // Update labels, results, and input values
+            switch (mode) {
+                case 'time':
+                    label1.textContent = 'Race Distance (m)';
+                    label2.textContent = 'Car 1 Speed (m/s)';
+                    label3.textContent = 'Car 2 Speed (m/s)';
+                    resultsTitle.textContent = 'Race Results (Time)';
+                    resultLabel1.textContent = 'Car 1 🚗 Time';
+                    resultLabel2.textContent = 'Car 2 🏎️ Time';
+                    input1.value = 1000;
+                    input2.value = 50;
+                    input3.value = 45;
+                    break;
+                case 'distance':
+                    label1.textContent = 'Race Time (s)';
+                    label2.textContent = 'Car 1 Speed (m/s)';
+                    label3.textContent = 'Car 2 Speed (m/s)';
+                    resultsTitle.textContent = 'Race Results (Distance)';
+                    resultLabel1.textContent = 'Car 1 🚗 Distance';
+                    resultLabel2.textContent = 'Car 2 🏎️ Distance';
+                    input1.value = 10;
+                    input2.value = 50;
+                    input3.value = 45;
+                    break;
+                case 'speed':
+                    label1.textContent = 'Race Distance (m)';
+                    label2.textContent = 'Car 1 Time (s)';
+                    label3.textContent = 'Car 2 Time (s)';
+                    resultsTitle.textContent = 'Race Results (Speed)';
+                    resultLabel1.textContent = 'Car 1 🚗 Speed';
+                    resultLabel2.textContent = 'Car 2 🏎️ Speed';
+                    input1.value = 1000;
+                    input2.value = 20;
+                    input3.value = 22;
+                    break;
+            }
+        }
+
+        // Function to validate inputs
+        function validateInputs() {
+            let isValid = true;
+            allInputs.forEach(input => {
+                input.classList.remove('is-invalid');
+                if (parseFloat(input.value) <= 0 || input.value === '') {
+                    input.classList.add('is-invalid');
+                    isValid = false;
+                }
+            });
+            return isValid;
+        }
+
+        // Main function to run simulation
+        function startSimulation() {
+            resetRace(false);
+            if (!validateInputs()) {
+                console.error("Invalid inputs. Please enter positive numbers.");
+                return;
+            }
+
+            // Disable start button
+            startButton.disabled = true;
+            startButton.classList.remove('animate-pulse-zoom');
+            startButton.classList.add('opacity-50', 'cursor-not-allowed');
+
+            // Get values
+            const val1 = parseFloat(input1.value);
+            const val2 = parseFloat(input2.value);
+            const val3 = parseFloat(input3.value);
+
+            let distance1, distance2, speed1, speed2, time1, time2;
+            let animTime1, animTime2, animDist1, animDist2;
+            let winner = "It's a Tie!";
+            const trackWidth = track.clientWidth - 80; // 80px buffer
+
+            switch (currentMode) {
+                case 'time':
+                    const distance = val1;
+                    speed1 = val2;
+                    speed2 = val3;
+                    
+                    time1 = distance / speed1;
+                    time2 = distance / speed2;
+                    if (time1 < time2) winner = 'Car 1 🚗';
+                    if (time2 < time1) winner = 'Car 2 🏎️';
+
+                    resultValue1.textContent = `${time1.toFixed(2)} s`;
+                    resultValue2.textContent = `${time2.toFixed(2)} s`;
+
+                    // Animation parameters
+                    const realWinnerTime = Math.min(time1, time2);
+                    const scale = Math.min(5 / realWinnerTime, 1); // Max 5s anim
+                    animTime1 = time1 * scale;
+                    animTime2 = time2 * scale;
+                    animDist1 = trackWidth;
+                    animDist2 = trackWidth;
+                    break;
+
+                case 'distance':
+                    const time = val1;
+                    speed1 = val2;
+                    speed2 = val3;
+
+                    distance1 = speed1 * time;
+                    distance2 = speed2 * time;
+                    if (distance1 > distance2) winner = 'Car 1 🚗';
+                    if (distance2 > distance1) winner = 'Car 2 🏎️';
+
+                    resultValue1.textContent = `${distance1.toFixed(2)} m`;
+                    resultValue2.textContent = `${distance2.toFixed(2)} m`;
+                    
+                    // Animation parameters
+                    const maxDist = Math.max(distance1, distance2, 1); // Avoid div by zero
+                    const animScale = Math.min(5 / time, 1); // Max 5s anim
+                    animTime1 = time * animScale;
+                    animTime2 = time * animScale;
+                    animDist1 = (distance1 / maxDist) * trackWidth;
+                    animDist2 = (distance2 / maxDist) * trackWidth;
+                    break;
+
+                case 'speed':
+                    const dist = val1;
+                    time1 = val2;
+                    time2 = val3;
+
+                    speed1 = dist / time1;
+                    speed2 = dist / time2;
+                    if (speed1 > speed2) winner = 'Car 1 🚗'; // Faster speed wins (less time)
+                    if (speed2 > speed1) winner = 'Car 2 🏎️';
+
+                    resultValue1.textContent = `${speed1.toFixed(2)} m/s`;
+                    resultValue2.textContent = `${speed2.toFixed(2)} m/s`;
+
+                    // Animation parameters
+                    const winnerTime = Math.min(time1, time2);
+                    const timeScale = Math.min(5 / winnerTime, 1); // Max 5s anim
+                    animTime1 = time1 * timeScale;
+                    animTime2 = time2 * timeScale;
+                    animDist1 = trackWidth;
+                    animDist2 = trackWidth;
+                    break;
+            }
+
+            // Run the animation
+            runAnimation(animTime1, animTime2, animDist1, animDist2, winner);
+        }
+
+        // Helper function to apply CSS and show results
+        function runAnimation(animTime1, animTime2, animDist1, animDist2, winner) {
+            // **FIXED:** Animate 'left' property instead of 'transform'
+            
+            // Calculate final 'left' positions
+            const finalLeft1 = carStartLeft + animDist1;
+            const finalLeft2 = carStartLeft + animDist2;
+            
+            // Apply transitions
+            car1.style.transition = `left ${animTime1.toFixed(2)}s linear`;
+            car2.style.transition = `left ${animTime2.toFixed(2)}s linear`;
+
+            // Start the animation
+            setTimeout(() => {
+                car1.style.left = `${finalLeft1}px`;
+                car2.style.left = `${finalLeft2}px`;
+            }, 100);
+
+            // Show results after the slowest part of animation finishes
+            const slowestAnimTime = Math.max(animTime1, animTime2);
+            animationTimeout = setTimeout(() => {
+                winnerSpan.textContent = winner;
+                resultsDiv.classList.remove('hidden');
+                
+                // Re-enable start button
+                startButton.disabled = false;
+                startButton.classList.add('animate-pulse-zoom');
+                startButton.classList.remove('opacity-50', 'cursor-not-allowed');
+            }, slowestAnimTime * 1000 + 100); // Add 100ms buffer
+        }
+
+        // Function to reset the race
+        function resetRace(clearInputs = true) {
+            if (animationTimeout) {
+                clearTimeout(animationTimeout);
+            }
+
+            // **FIXED:** Reset 'left' property and remove transition
+            car1.style.transition = 'none';
+            car2.style.transition = 'none';
+            car1.style.left = `${carStartLeft}px`;
+            car2.style.left = `${carStartLeft}px`;
+
+            // Hide results
+            resultsDiv.classList.add('hidden');
+
+            // Re-enable start button
+            startButton.disabled = false;
+            startButton.classList.add('animate-pulse-zoom');
+            startButton.classList.remove('opacity-50', 'cursor-not-allowed');
+            
+            if (clearInputs) {
+                // Reset inputs based on current mode
+                setMode(currentMode); 
+            }
+            
+            // Remove validation styles
+            allInputs.forEach(input => input.classList.remove('is-invalid'));
+        }
+
+        // --- Event Listeners ---
+        calcTimeBtn.addEventListener('click', () => setMode('time'));
+        calcDistBtn.addEventListener('click', () => setMode('distance'));
+        calcSpeedBtn.addEventListener('click', () => setMode('speed'));
+
+        startButton.addEventListener('click', startSimulation);
+        resetButton.addEventListener('click', () => resetRace(true));
+        
+        // Initialize the app on load
+        document.addEventListener('DOMContentLoaded', () => setMode('time'));
+
+    </script>
+</body>
+</html>
